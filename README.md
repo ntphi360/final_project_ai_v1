@@ -1,6 +1,3 @@
-"# final_project_ai_v2" 
-
-
 # Supply Chain Analytics & Demand Forecasting
 
 ## Hướng dẫn cài đặt và chạy ứng dụng

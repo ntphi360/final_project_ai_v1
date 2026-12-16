@@ -1,0 +1,84 @@
+# ==========================================
+# Streamlit secrets & environment variables
+# ==========================================
+.streamlit/secrets.toml
+.env
+.env.*
+!.env.example
+
+# ==========================================
+# Streamlit Agent Skills
+# ==========================================
+.agents/skills/developing-with-streamlit
+.claude/skills/developing-with-streamlit
+
+# ==========================================
+# Python virtual environment
+# ==========================================
+.venv/
+venv/
+
+# ==========================================
+# Python cache & compiled files
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ==========================================
+# IDE & Editor
+# ==========================================
+.idea/
+.vscode/
+*.iml
+
+# ==========================================
+# Python tooling & testing
+# ==========================================
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ==========================================
+# Python build & distribution
+# ==========================================
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ==========================================
+# Jupyter Notebook
+# ==========================================
+.ipynb_checkpoints/
+
+# ==========================================
+# Logs & temporary files
+# ==========================================
+*.log
+*.tmp
+*.temp
+
+# ==========================================
+# Operating system files
+# ==========================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# Machine Learning artifacts (optional)
+# ==========================================
+# models/*.pkl
+# models/*.joblib
+# models/*.onnx
+# models/*.pt
+# models/*.pth
+
+# ==========================================
+# Large datasets (optional)
+# ==========================================
+# data/raw/
+# data/processed/

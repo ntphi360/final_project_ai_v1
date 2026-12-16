@@ -1,0 +1,25 @@
+[project]
+name = "final-project-ai-v1"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Phi", email = "112464779+ntphi360@users.noreply.github.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "joblib>=1.6.0",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "plotly>=7.2.0",
+    "scikit-learn>=1.10.0",
+    "sqlalchemy>=2.1.10",
+    "streamlit>=1.68.0",
+]
+
+[project.scripts]
+final-project-ai-v1 = "final_project_ai_v1:main"
+
+[build-system]
+requires = ["uv_build>=0.13.16,<0.14.0"]
+build-backend = "uv_build"

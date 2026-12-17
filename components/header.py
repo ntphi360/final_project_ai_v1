@@ -1,0 +1,189 @@
+"""Reusable page header for Supply Chain Analytics."""
+
+from collections.abc import Sequence
+from typing import TypedDict
+
+import streamlit as st
+
+
+class HeaderFilters(TypedDict):
+    """Values selected in the illustrative header toolbar."""
+
+    period: str | None
+    factory: str
+    region: str
+    product: str
+    transport: str
+    compare_previous: bool
+
+
+PERIODS = ("3M", "6M", "12M", "24M", "Tất cả")
+FACTORIES = (
+    "Tất cả nhà máy",
+    "Bắc Ninh",
+    "Hải Phòng",
+    "Đồng Nai",
+    "Bình Dương",
+    "Đà Nẵng",
+    "Cần Thơ",
+)
+REGIONS = ("Tất cả khu vực", "Miền Bắc", "Miền Trung", "Miền Nam", "Xuất khẩu")
+PRODUCTS = ("Tất cả sản phẩm", "Sản phẩm A", "Sản phẩm B", "Sản phẩm C")
+TRANSPORT_METHODS = ("Tất cả vận chuyển", "Đường bộ", "Đường biển", "Đường hàng không")
+
+
+def _default_filters() -> HeaderFilters:
+    return {
+        "period": "12M",
+        "factory": FACTORIES[0],
+        "region": REGIONS[0],
+        "product": PRODUCTS[0],
+        "transport": TRANSPORT_METHODS[0],
+        "compare_previous": False,
+    }
+
+
+def _reset_filters(key_prefix: str) -> None:
+    for name, value in _default_filters().items():
+        st.session_state[f"{key_prefix}_{name}"] = value
+
+
+@st.dialog("Ask AI", icon=":material/auto_awesome:", position="right")
+def _ask_ai(title: str, filters: HeaderFilters, key_prefix: str) -> None:
+    st.subheader(title, anchor=False)
+    st.caption(
+        f"{filters['period']} · {filters['factory']} · {filters['region']} · "
+        f"{filters['product']} · {filters['transport']}"
+        + (" · So sánh kỳ trước" if filters["compare_previous"] else "")
+    )
+    st.markdown("Bạn có thể soạn câu hỏi tại đây. Chưa kết nối AI nên câu hỏi sẽ không được gửi.")
+    st.text_area(
+        "Câu hỏi của bạn",
+        placeholder="Chi phí vận chuyển thay đổi thế nào trong kỳ này?",
+        key=f"{key_prefix}_question",
+        persist_state="page",
+    )
+
+
+def _export_payload(title: str, filters: HeaderFilters) -> str:
+    """Return a small illustrative CSV payload for the header export action."""
+    return "\n".join(
+        (
+            "trang,ky,nha_may,khu_vuc,san_pham,van_chuyen,so_sanh_ky_truoc",
+            (
+                f'"{title}","{filters["period"] or ""}",'
+                f'"{filters["factory"]}","{filters["region"]}",'
+                f'"{filters["product"]}","{filters["transport"]}",'
+                f'"{"Có" if filters["compare_previous"] else "Không"}"'
+            ),
+        )
+    )
+
+
+def render_header(
+    *,
+    title: str,
+    description: str,
+    breadcrumb: Sequence[str],
+    show_filters: bool = True,
+    show_export: bool = True,
+    key_prefix: str,
+) -> HeaderFilters:
+    """Render the shared three-row page header and return selected filters."""
+    breadcrumb_text = "  :material/chevron_right:  ".join(breadcrumb)
+    st.markdown(
+        f":material/home:  :material/chevron_right:  {breadcrumb_text}"
+        if breadcrumb_text
+        else ":material/home:"
+    )
+
+    ask_ai = False
+    with st.container(horizontal=True, vertical_alignment="center"):
+        with st.container(gap=None):
+            st.title(title, anchor=False)
+            st.caption(description)
+
+        if show_filters:
+            with st.container(horizontal=True, width="content", gap="xsmall"):
+                st.button(
+                    "Reset",
+                    icon=":material/restart_alt:",
+                    type="tertiary",
+                    help="Đặt lại bộ lọc và tắt so sánh kỳ trước",
+                    key=f"{key_prefix}_reset",
+                    on_click=_reset_filters,
+                    args=(key_prefix,),
+                )
+                ask_ai = st.button(
+                    "Ask AI",
+                    icon=":material/auto_awesome:",
+                    key=f"{key_prefix}_ask_ai",
+                )
+
+    filters = _default_filters()
+
+    if show_filters or show_export:
+        with st.container(
+            horizontal=True,
+            vertical_alignment="center",
+            gap="small",
+            wrap=True,
+        ):
+            if show_filters:
+                filters["period"] = st.segmented_control(
+                    "Khoảng thời gian",
+                    PERIODS,
+                    default=filters["period"],
+                    required=True,
+                    key=f"{key_prefix}_period",
+                    label_visibility="collapsed",
+                    wrap=False,
+                )
+
+                with st.popover(
+                    "Bộ lọc",
+                    icon=":material/tune:",
+                    key=f"{key_prefix}_filters",
+                ):
+                    filters["factory"] = st.selectbox(
+                        "Nhà máy",
+                        FACTORIES,
+                        key=f"{key_prefix}_factory",
+                    )
+                    filters["region"] = st.selectbox(
+                        "Khu vực",
+                        REGIONS,
+                        key=f"{key_prefix}_region",
+                    )
+                    filters["product"] = st.selectbox(
+                        "Sản phẩm",
+                        PRODUCTS,
+                        key=f"{key_prefix}_product",
+                    )
+                    filters["transport"] = st.selectbox(
+                        "Phương thức vận chuyển",
+                        TRANSPORT_METHODS,
+                        key=f"{key_prefix}_transport",
+                    )
+
+                filters["compare_previous"] = st.toggle(
+                    "So sánh kỳ trước",
+                    key=f"{key_prefix}_compare_previous",
+                )
+
+            st.space("stretch")
+
+            if show_export:
+                st.download_button(
+                    "Xuất báo cáo",
+                    data=lambda: _export_payload(title, filters),
+                    file_name=f"{key_prefix}_bo-loc.csv",
+                    mime="text/csv",
+                    icon=":material/download:",
+                    key=f"{key_prefix}_export",
+                    on_click="ignore",
+                )
+
+    if ask_ai:
+        _ask_ai(title, filters, key_prefix)
+    return filters

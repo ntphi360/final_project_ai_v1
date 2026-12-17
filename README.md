@@ -23,9 +23,9 @@ uv sync
 ### 3. import data
 ```bash 
 uv run python -m database.import_data
+```
 
 ### 4. Khởi chạy ứng dụng
-
 ```bash
 uv run streamlit run main.py
 ```

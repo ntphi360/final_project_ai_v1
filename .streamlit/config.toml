@@ -9,6 +9,8 @@ borderColor = "#E2E8F0"
 font = "sans-serif"
 baseFontSize = 16
 baseFontWeight = 400
+metricValueFontSize = "2rem"
+metricValueFontWeight = 700
 headingFontSizes = ["30px", "22px", "18px", "16px", "14px", "12px"]
 headingFontWeights = [700, 650, 600, 600, 500, 500]
 baseRadius = "8px"
@@ -16,7 +18,7 @@ buttonRadius = "8px"
 showWidgetBorder = true
 showSidebarBorder = true
 linkUnderline = false
-paddingTop = "0.75rem"
+paddingTop = "0.125rem"
 paddingBottom = "2rem"
 
 [theme.sidebar]

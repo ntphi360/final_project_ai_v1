@@ -87,18 +87,20 @@ def render_header(
     breadcrumb: Sequence[str],
     show_filters: bool = True,
     show_export: bool = True,
+    compact: bool = False,
     key_prefix: str,
 ) -> HeaderFilters:
     """Render the shared three-row page header and return selected filters."""
     breadcrumb_text = "  :material/chevron_right:  ".join(breadcrumb)
-    st.markdown(
+    heading = st.container(gap=None if compact else "small")
+    heading.markdown(
         f":material/home:  :material/chevron_right:  {breadcrumb_text}"
         if breadcrumb_text
         else ":material/home:"
     )
 
     ask_ai = False
-    with st.container(horizontal=True, vertical_alignment="center"):
+    with heading.container(horizontal=True, vertical_alignment="center"):
         with st.container(gap=None):
             st.title(title, anchor=False)
             st.caption(description)
@@ -127,7 +129,7 @@ def render_header(
             horizontal=True,
             vertical_alignment="center",
             gap="small",
-            wrap=True,
+            wrap=not compact,
         ):
             if show_filters:
                 filters["period"] = st.segmented_control(

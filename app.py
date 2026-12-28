@@ -43,36 +43,10 @@ navigation = st.navigation(
                 help="Phân tích hoạt động vận chuyển và phân phối trong chuỗi cung ứng.",
             ),
             st.Page(
-                "pages/profit.py",
-                title="Phân tích lợi nhuận",
-                icon=":material/monitoring:",
-                help="Đánh giá doanh thu, chi phí và biên lợi nhuận theo sản phẩm.",
-            ),
-            st.Page(
                 "pages/forecast.py",
                 title="Dự báo nhu cầu AI",
                 icon=":material/auto_awesome:",
                 help="Không gian dành cho phân tích và dự báo nhu cầu trong giai đoạn tiếp theo.",
-            ),
-        ],
-        "TIỆN ÍCH": [
-            st.Page(
-                "pages/data_management.py",
-                title="Quản lý dữ liệu",
-                icon=":material/database:",
-                help="Quản lý nguồn dữ liệu phục vụ báo cáo và phân tích.",
-            ),
-            st.Page(
-                "pages/reports.py",
-                title="Xuất báo cáo",
-                icon=":material/download:",
-                help="Chuẩn bị và xuất các báo cáo chuỗi cung ứng.",
-            ),
-            st.Page(
-                "pages/settings.py",
-                title="Cài đặt",
-                icon=":material/settings:",
-                help="Cấu hình các tùy chọn chung của hệ thống.",
             ),
         ],
     },

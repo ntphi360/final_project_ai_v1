@@ -83,6 +83,8 @@ def drilldown(orders: pd.DataFrame, chart_key: str) -> None:
             product_details(top.iloc[click.row], scope)
 
 
+
+# Content
 with st.container(gap="xsmall"):
     filters = render_header(
         title="Tổng quan chuỗi cung ứng",

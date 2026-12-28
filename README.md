@@ -27,5 +27,5 @@ uv run python -m database.import_data
 
 ### 4. Khởi chạy ứng dụng
 ```bash
-uv run streamlit run main.py
+uv run streamlit run app.py
 ```

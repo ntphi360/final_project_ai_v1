@@ -84,6 +84,89 @@ def heatmap(orders: pd.DataFrame) -> dict[str, Any]:
     }
 
 
+def shipping_days(orders: pd.DataFrame) -> dict[str, Any]:
+    """Return the distribution of delivery days."""
+    source = (
+        orders["Shipping Days"]
+        .dropna()
+        .astype(int)
+        .value_counts()
+        .sort_index()
+        .rename_axis("Số ngày giao")
+        .rename("Số đơn")
+        .reset_index()
+    )
+    source["Số ngày giao"] = source["Số ngày giao"].astype(str)
+    return {
+        "dataset": {"source": source},
+        "grid": {**GRID, "bottom": 28},
+        "xAxis": {"type": "category", "name": "Ngày"},
+        "yAxis": {"type": "value", "name": "Đơn"},
+        "tooltip": {"trigger": "axis"},
+        "series": [{"type": "bar", "encode": {"x": "Số ngày giao", "y": "Số đơn"}}],
+    }
+
+
+def shipping_by_mode(orders: pd.DataFrame) -> dict[str, Any]:
+    """Compare median and average delivery days by shipping mode."""
+    source = (
+        orders.groupby("Ship Mode", as_index=False)["Shipping Days"]
+        .agg(Trung_vị="median", Trung_bình="mean")
+        .rename(columns={"Ship Mode": "Phương thức"})
+        .round(2)
+    )
+    return {
+        "dataset": {"source": source},
+        "grid": {**GRID, "bottom": 52},
+        "xAxis": {"type": "category", "axisLabel": {"interval": 0, "rotate": 18}},
+        "yAxis": {"type": "value", "name": "Ngày"},
+        "legend": {"top": 0},
+        "tooltip": {"trigger": "axis"},
+        "series": [
+            {"name": "Trung vị", "type": "bar", "encode": {"x": "Phương thức", "y": "Trung_vị"}},
+            {"name": "Trung bình", "type": "bar", "encode": {"x": "Phương thức", "y": "Trung_bình"}},
+        ],
+    }
+
+
+def region_summary(orders: pd.DataFrame) -> dict[str, Any]:
+    """Compare sales and gross profit by region."""
+    source = (
+        orders.groupby("Region", as_index=False)[["Sales", "Gross Profit"]]
+        .sum()
+        .sort_values("Sales", ascending=False)
+        .round(2)
+    )
+    return {
+        "dataset": {"source": source},
+        "grid": {**GRID, "bottom": 30},
+        "xAxis": {"type": "category"},
+        "yAxis": {"type": "value", "axisLabel": {"formatter": "compact"}},
+        "legend": {"top": 0},
+        "tooltip": {"trigger": "axis", "valueFormatter": "$%,.0f"},
+        "series": [
+            {"name": "Doanh thu", "type": "bar", "encode": {"x": "Region", "y": "Sales"}},
+            {"name": "Lợi nhuận gộp", "type": "bar", "encode": {"x": "Region", "y": "Gross Profit"}},
+        ],
+    }
+
+
+def sales_profit_scatter(orders: pd.DataFrame) -> dict[str, Any]:
+    """Show the relationship between sales and gross profit per order line."""
+    source = orders[["Sales", "Gross Profit", "Units"]].dropna().copy()
+    source = source.rename(columns={"Gross Profit": "Lợi nhuận gộp", "Sales": "Doanh thu"})
+    if len(source) > 3000:
+        source = source.sample(3000, random_state=42)
+    return {
+        "dataset": {"source": source},
+        "grid": {**GRID, "top": 12, "bottom": 28},
+        "xAxis": {"type": "value", "name": "Doanh thu", "axisLabel": {"formatter": "compact"}},
+        "yAxis": {"type": "value", "name": "Lợi nhuận", "axisLabel": {"formatter": "compact"}},
+        "tooltip": {"trigger": "item"},
+        "series": [{"type": "scatter", "symbolSize": 7, "encode": {"x": "Doanh thu", "y": "Lợi nhuận gộp", "tooltip": ["Doanh thu", "Lợi nhuận gộp", "Units"]}}],
+    }
+
+
 def factories(profits: pd.Series) -> dict[str, Any]:
     source = profits.rename("Lợi nhuận").rename_axis("Nhà máy").reset_index()
     base = {"dataset": {"source": source}, "tooltip": {"valueFormatter": "$%,.2f"}}

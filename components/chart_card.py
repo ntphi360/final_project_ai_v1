@@ -4,10 +4,10 @@ import pandas as pd
 import streamlit as st
 
 
-@st.dialog("Dữ liệu minh họa", width="large")
+@st.dialog("Số liệu từ dữ liệu thật", width="large")
 def _show_data(title: str, data: pd.DataFrame) -> None:
     st.subheader(title, anchor=False)
-    st.dataframe(data, hide_index=True, alt=f"Số liệu minh họa cho {title}")
+    st.dataframe(data, hide_index=True, alt=f"Số liệu thực tế cho {title}")
 
 
 @contextmanager

@@ -20,16 +20,32 @@ class HeaderFilters(TypedDict):
 PERIODS = ("3M", "6M", "12M", "24M", "Tất cả")
 FACTORIES = (
     "Tất cả nhà máy",
-    "Bắc Ninh",
-    "Hải Phòng",
-    "Đồng Nai",
-    "Bình Dương",
-    "Đà Nẵng",
-    "Cần Thơ",
+    "Wicked Choccy's",
+    "Lot's O' Nuts",
+    "Sugar Shack",
+    "Secret Factory",
+    "The Other Factory",
 )
-REGIONS = ("Tất cả khu vực", "Miền Bắc", "Miền Trung", "Miền Nam", "Xuất khẩu")
-PRODUCTS = ("Tất cả sản phẩm", "Sản phẩm A", "Sản phẩm B", "Sản phẩm C")
-TRANSPORT_METHODS = ("Tất cả vận chuyển", "Đường bộ", "Đường biển", "Đường hàng không")
+REGIONS = ("Tất cả khu vực", "Pacific", "Atlantic", "Interior", "Gulf")
+PRODUCTS = (
+    "Tất cả sản phẩm",
+    "Wonka Bar - Triple Dazzle Caramel",
+    "Wonka Bar -Scrumdiddlyumptious",
+    "Wonka Bar - Fudge Mallows",
+    "Wonka Bar - Milk Chocolate",
+    "Wonka Bar - Nutty Crunch Surprise",
+    "SweeTARTS",
+    "Lickable Wallpaper",
+    "Wonka Gum",
+    "Kazookles",
+    "Fizzy Lifting Drinks",
+    "Nerds",
+    "Fun Dip",
+    "Laffy Taffy",
+    "Everlasting Gobstopper",
+    "Hair Toffee",
+)
+TRANSPORT_METHODS = ("Tất cả vận chuyển", "Standard Class", "First Class", "Second Class", "Same Day")
 
 
 def _default_filters() -> HeaderFilters:
@@ -66,7 +82,7 @@ def _ask_ai(title: str, filters: HeaderFilters, key_prefix: str) -> None:
 
 
 def _export_payload(title: str, filters: HeaderFilters) -> str:
-    """Return a small illustrative CSV payload for the header export action."""
+    """Return the current filter context as a small CSV payload."""
     return "\n".join(
         (
             "trang,ky,nha_may,khu_vuc,san_pham,van_chuyen,so_sanh_ky_truoc",

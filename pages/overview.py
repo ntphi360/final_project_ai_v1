@@ -9,7 +9,7 @@ from components.chart_card import chart_card
 from components.header import render_header
 from components.metric_card import metric_card
 from utils import charts
-from utils.data import periods, summarize, top_products
+from utils.data import get_data_source, periods, summarize, top_products
 from utils.formatting import money, percent, quantity
 
 FINANCE_HEIGHT = 255
@@ -19,7 +19,7 @@ DRILLDOWN_HEIGHT = 360
 @st.dialog("Chi tiết sản phẩm", position="right")
 def product_details(row: pd.Series, scope: str) -> None:
     st.subheader(row["Product"], anchor=False)
-    st.caption(f"Dữ liệu minh họa · {scope} · {row['Group']}")
+    st.caption(f"{get_data_source()} · {scope} · {row['Group']}")
     st.table({
         "Sản lượng": quantity(row["Units"]),
         "Doanh thu": money(row["Sales"]),
@@ -97,14 +97,14 @@ with st.container(gap="xsmall"):
 
 orders, prior = periods(filters)
 if orders.empty:
-    st.info("Không có đơn hàng minh họa phù hợp. Hãy thay đổi bộ lọc.")
+    st.info("Không có đơn hàng phù hợp với bộ lọc hiện tại. Hãy thay đổi bộ lọc hoặc kiểm tra nguồn dữ liệu.")
     st.stop()
 
 monthly = summarize(orders, "Month")
 previous = summarize(prior, "Month")
 start, end = monthly.index[0], monthly.index[-1]
 with period_info:
-    st.badge("Dữ liệu minh họa", color="blue", icon=":material/info:")
+    st.badge(get_data_source(), color="green", icon=":material/database:")
     note = " · Không có kỳ trước" if prior.empty else ""
     st.caption(f"{start:%m/%Y} – {end:%m/%Y} · USD{note}")
 
@@ -153,6 +153,52 @@ with chart_card(
     heat["dataset"]["source"],
 ):
     st.echarts_chart(heat, height=235, alt="Tổng số đơn vị bán từ thứ Hai đến Chủ nhật theo từng tháng đặt hàng.")
+
+# EDA section: exploratory distributions and relationships.
+st.subheader("Khám phá dữ liệu EDA", anchor=False)
+st.caption("Phân phối thời gian giao hàng, so sánh phương thức vận chuyển, khu vực và quan hệ doanh thu – lợi nhuận.")
+
+eda_left, eda_right = st.columns(2)
+with eda_left, chart_card(
+    "shipping_days", "Phân phối thời gian giao hàng", "Số đơn theo Shipping Days",
+    "Phân phối số ngày từ Order Date đến Ship Date.",
+    orders[["Shipping Days", "Order ID"]].dropna(),
+):
+    st.echarts_chart(
+        charts.shipping_days(orders), height=270,
+        alt="Phân phối số đơn theo số ngày giao hàng.",
+    )
+
+with eda_right, chart_card(
+    "shipping_mode", "Shipping Days theo phương thức", "Trung vị và trung bình số ngày giao",
+    "So sánh tốc độ giao hàng giữa các Ship Mode.",
+    orders[["Ship Mode", "Shipping Days"]].dropna(),
+):
+    st.echarts_chart(
+        charts.shipping_by_mode(orders), height=270,
+        alt="So sánh trung vị và trung bình số ngày giao theo phương thức vận chuyển.",
+    )
+
+eda_region, eda_scatter = st.columns(2)
+with eda_region, chart_card(
+    "eda_region", "Doanh thu và lợi nhuận theo khu vực", "So sánh hiệu quả giữa các Region",
+    "Doanh thu và lợi nhuận gộp được tổng hợp theo khu vực.",
+    orders.groupby("Region")[["Sales", "Gross Profit"]].sum().reset_index(),
+):
+    st.echarts_chart(
+        charts.region_summary(orders), height=270,
+        alt="So sánh doanh thu và lợi nhuận gộp theo khu vực.",
+    )
+
+with eda_scatter, chart_card(
+    "eda_scatter", "Quan hệ doanh thu và lợi nhuận", "Mỗi điểm là một dòng đơn hàng",
+    "Dùng để phát hiện quan hệ và các điểm có lợi nhuận bất thường.",
+    orders[["Sales", "Gross Profit", "Units"]].dropna().head(3000),
+):
+    st.echarts_chart(
+        charts.sales_profit_scatter(orders), height=270,
+        alt="Quan hệ giữa doanh thu và lợi nhuận gộp của các dòng đơn hàng.",
+    )
 
 # A new selection context prevents an old slice index from filtering another factory.
 if st.session_state.get("overview_reset"):

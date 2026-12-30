@@ -6,6 +6,7 @@ import streamlit as st
 from components.chart_card import chart_card
 from components.header import render_header
 from components.metric_card import metric_card
+from utils import charts
 from utils.data import get_data_source, periods
 from utils.formatting import money, percent, quantity
 
@@ -93,10 +94,11 @@ def _shipping_charts(orders: pd.DataFrame) -> tuple[pd.DataFrame, dict, pd.DataF
     by_mode = days.groupby("Ship Mode", as_index=False)["Shipping Days"].mean().round(2)
     by_mode = by_mode.rename(columns={"Ship Mode": "Phương thức", "Shipping Days": "Ngày giao TB"})
     mode_option = {
-        "dataset": {"source": by_mode}, "grid": {"left": 8, "right": 12, "top": 18, "bottom": 42, "containLabel": True},
+        "dataset": {"source": by_mode}, "grid": charts.SHIPPING_GRID,
+        "media": charts.shipping_bar_media("{@Ngày giao TB}"),
         "tooltip": {"trigger": "axis", "valueFormatter": "%.1f ngày"},
-        "xAxis": {"type": "category", "axisLabel": {"interval": 0, "rotate": 12}},
-        "yAxis": {"type": "value", "name": "Ngày", "min": 0},
+        "xAxis": {"type": "category", "axisLabel": {"interval": 0}},
+        "yAxis": charts.SHIPPING_DAYS_AXIS,
         "series": [{"type": "bar", "barMaxWidth": 42, "encode": {"x": "Phương thức", "y": "Ngày giao TB"},
                     "itemStyle": {"borderRadius": [5, 5, 0, 0], "color": {"function": "(p) => ['#2563EB','#F59E0B','#10B981','#748094'][p.dataIndex]"}},
                     "label": {"show": True, "position": "top", "formatter": "{@Ngày giao TB} ngày"}}],
@@ -168,20 +170,37 @@ with st.grid(4, min_column_width=185, gap="xsmall"):
 compare = filters["compare_previous"] and not prior.empty
 left, right = st.columns(2)
 with left, chart_card(
-    "units_monthly", "Sản lượng bán theo tháng",
-    "Tổng Units theo tháng" + (" · Nét đứt là kỳ trước" if compare else ""),
-    "Tổng số đơn vị bán theo tháng đặt hàng.",
-    monthly[["Tháng", "Sản lượng"]],
+    "shipping_time_mode", "Thời gian giao TB theo phương thức", "Số ngày · trung bình Shipping Days",
+    "Số ngày trung bình từ Order Date đến Ship Date theo phương thức vận chuyển.",
+    orders[["Ship Mode", "Shipping Days"]].dropna(),
 ):
-    st.echarts_chart(_units_trend(monthly, previous if compare else previous.iloc[:0]), height=270,
-                     alt="Tổng sản lượng bán theo tháng, đường liền là kỳ hiện tại và đường đứt là kỳ trước.")
+    st.echarts_chart(charts.shipping_time_by_mode(orders), height=270,
+                     alt="Thời gian giao hàng trung bình theo từng phương thức vận chuyển, tính bằng ngày.")
 
-products, products_option = _top_products(orders)
 with right, chart_card(
-    "top_units", "Top 5 sản phẩm bán chạy", "Xếp theo tổng Units giảm dần",
-    "Năm sản phẩm có tổng sản lượng bán cao nhất trong kỳ.", products,
+    "distance_vs_days", "Khoảng cách và thời gian giao hàng", "Mỗi điểm là một đơn hàng",
+    "Quan hệ giữa khoảng cách vận chuyển và số ngày giao, theo từng phương thức.",
+    orders[["Ship Mode", "Shipping Days", "osrm_distance"]].dropna(),
 ):
-    st.echarts_chart(products_option, height=270, alt="Năm sản phẩm có sản lượng bán cao nhất, sắp xếp giảm dần.")
+    st.echarts_chart(charts.distance_vs_shipping_days(orders), height=270,
+                     alt="Mỗi điểm là một đơn hàng, trục ngang là khoảng cách km và trục dọc là số ngày giao.")
+
+dist_left, dist_right = st.columns(2)
+with dist_left, chart_card(
+    "shipping_days_distribution", "Phân phối thời gian giao hàng", "Số đơn theo Shipping Days",
+    "Phân phối số ngày giao theo từng phương thức vận chuyển.",
+    orders[["Ship Mode", "Shipping Days"]].dropna(),
+):
+    st.echarts_chart(charts.shipping_days_distribution(orders), height=270,
+                     alt="Số đơn theo số ngày giao hàng, tách theo phương thức vận chuyển.")
+
+with dist_right, chart_card(
+    "shipping_days_distance", "Thời gian giao theo nhóm khoảng cách", "Trung bình Shipping Days",
+    "Số ngày giao trung bình của từng nhóm khoảng cách vận chuyển.",
+    orders[["Shipping Days", "osrm_distance"]].dropna(),
+):
+    st.echarts_chart(charts.shipping_days_by_distance(orders), height=270,
+                     alt="Số ngày giao trung bình theo từng nhóm khoảng cách vận chuyển.")
 
 factory = _factory_table(orders)
 with chart_card(

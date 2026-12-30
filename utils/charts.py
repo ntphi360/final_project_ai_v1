@@ -10,6 +10,40 @@ COLORS = {"Doanh thu": "#2563EB", "Chi phí": "#F59E0B", "Lợi nhuận gộp": 
 GRID = {"left": 5, "right": 14, "top": 34, "bottom": 3}
 USD = {"type": "value", "axisLabel": {"formatter": "$%,.0f"}}
 DAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"]
+SHIP_MODES = ("Same Day", "First Class", "Second Class", "Standard Class")
+SHIP_COLORS = {
+    "Same Day": "#2563EB",
+    "First Class": "#F59E0B",
+    "Second Class": "#10B981",
+    "Standard Class": "#748094",
+}
+DISTANCE_BINS = [-float("inf"), 1000, 2000, 3000, 4000, float("inf")]
+DISTANCE_LABELS = (
+    "<1,000 km", "1,000–2,000 km", "2,000–3,000 km", "3,000–4,000 km", ">4,000 km",
+)
+
+# Keep axis titles inside the chart and reserve a separate row for the legend.
+SHIPPING_GRID = {**GRID, "top": 24, "bottom": 6, "outerBoundsMode": "same"}
+SHIPPING_DAYS_AXIS = {"type": "value", "name": "Số ngày", "nameLocation": "middle", "nameGap": 30, "min": 0}
+
+
+def shipping_bar_media(value: str = "{c}") -> list[dict[str, Any]]:
+    """Use angled category labels and omit the repeated day unit on narrow cards."""
+    return [
+        {
+            "query": {"maxWidth": 540},
+            "option": {
+                "xAxis": {"axisLabel": {"rotate": 36, "margin": 12}},
+                "series": [{"label": {"formatter": value}}],
+            },
+        },
+        {
+            "option": {
+                "xAxis": {"axisLabel": {"rotate": 0, "margin": 8}},
+                "series": [{"label": {"formatter": value + " ngày"}}],
+            },
+        },
+    ]
 
 
 def trend(monthly: pd.DataFrame, previous: pd.DataFrame) -> dict[str, Any]:
@@ -126,6 +160,118 @@ def shipping_by_mode(orders: pd.DataFrame) -> dict[str, Any]:
             {"name": "Trung vị", "type": "bar", "encode": {"x": "Phương thức", "y": "Trung_vị"}},
             {"name": "Trung bình", "type": "bar", "encode": {"x": "Phương thức", "y": "Trung_bình"}},
         ],
+    }
+
+
+def shipping_time_by_mode(orders: pd.DataFrame) -> dict[str, Any]:
+    """Average delivery days per shipping mode, coloured by mode."""
+    days = orders.dropna(subset=["Shipping Days"])
+    summary = days.groupby("Ship Mode", as_index=False)["Shipping Days"].mean().round(2)
+    order = {mode: index for index, mode in enumerate(SHIP_MODES)}
+    summary["_order"] = summary["Ship Mode"].map(order).fillna(len(order))
+    summary = summary.sort_values("_order")
+    data = [
+        {
+            "value": float(row["Shipping Days"]),
+            "name": row["Ship Mode"],
+            "itemStyle": {"color": SHIP_COLORS.get(row["Ship Mode"], COLORS["Doanh thu"])},
+        }
+        for _, row in summary.iterrows()
+    ]
+    return {
+        "grid": SHIPPING_GRID,
+        "media": shipping_bar_media(),
+        "tooltip": {"trigger": "item", "valueFormatter": "%.1f ngày"},
+        "xAxis": {"type": "category", "data": summary["Ship Mode"].tolist(), "axisLabel": {"interval": 0}},
+        "yAxis": SHIPPING_DAYS_AXIS,
+        "series": [{
+            "type": "bar", "data": data, "barMaxWidth": 42,
+            "itemStyle": {"borderRadius": [5, 5, 0, 0]},
+            "label": {"show": True, "position": "top", "formatter": "{c} ngày"},
+        }],
+    }
+
+
+def distance_vs_shipping_days(orders: pd.DataFrame) -> dict[str, Any]:
+    """Scatter of delivery days against shipping distance, split by mode."""
+    days = orders.dropna(subset=["Shipping Days", "osrm_distance"]).copy()
+    if len(days) > 3000:
+        days = days.sample(3000, random_state=42)
+    series = []
+    for mode in SHIP_MODES:
+        points = days.loc[days["Ship Mode"] == mode, ["osrm_distance", "Shipping Days"]]
+        if points.empty:
+            continue
+        series.append({
+            "name": mode, "type": "scatter", "symbolSize": 5,
+            "itemStyle": {"color": SHIP_COLORS[mode], "opacity": 0.6},
+            "data": points.round(2).values.tolist(),
+        })
+    return {
+        "grid": {**SHIPPING_GRID, "top": 38},
+        "legend": {"type": "scroll", "top": 0, "left": 0, "itemWidth": 16},
+        "tooltip": {"trigger": "item"},
+        "xAxis": {
+            "type": "value", "name": "Khoảng cách (km)", "nameLocation": "middle", "nameGap": 30,
+            "axisLabel": {"hideOverlap": True},
+        },
+        "yAxis": SHIPPING_DAYS_AXIS,
+        "series": series,
+    }
+
+
+def shipping_days_distribution(orders: pd.DataFrame) -> dict[str, Any]:
+    """Count of orders per delivery day, split by shipping mode."""
+    days = orders.dropna(subset=["Shipping Days"])
+    days = days.assign(Ngày=days["Shipping Days"].astype(int))
+    labels = list(range(int(days["Ngày"].min()), int(days["Ngày"].max()) + 1))
+    series = []
+    for mode in SHIP_MODES:
+        subset = days.loc[days["Ship Mode"] == mode, "Ngày"].value_counts()
+        if subset.empty:
+            continue
+        series.append({
+            "name": mode, "type": "bar", "barMaxWidth": 26,
+            "itemStyle": {"color": SHIP_COLORS[mode], "borderRadius": [4, 4, 0, 0]},
+            "data": [int(subset.get(label, 0)) for label in labels],
+        })
+    return {
+        "grid": {**SHIPPING_GRID, "top": 38},
+        "legend": {"type": "scroll", "top": 0, "left": 0, "itemWidth": 16},
+        "tooltip": {"trigger": "axis"},
+        "xAxis": {
+            "type": "category", "data": [str(label) for label in labels],
+            "name": "Thời gian giao (ngày)", "nameLocation": "middle", "nameGap": 30,
+        },
+        "yAxis": {"type": "value", "name": "Số đơn", "nameLocation": "middle", "nameGap": 46},
+        "series": series,
+    }
+
+
+def shipping_days_by_distance(orders: pd.DataFrame) -> dict[str, Any]:
+    """Average delivery days per distance band."""
+    days = orders.dropna(subset=["Shipping Days", "osrm_distance"]).copy()
+    days["Khoảng cách"] = pd.cut(
+        days["osrm_distance"], bins=DISTANCE_BINS, labels=DISTANCE_LABELS,
+    )
+    summary = days.groupby("Khoảng cách", observed=False, as_index=False)["Shipping Days"].mean().round(2)
+    summary = summary.dropna(subset=["Shipping Days"])
+    return {
+        "grid": SHIPPING_GRID,
+        "media": shipping_bar_media(),
+        "tooltip": {"trigger": "item", "valueFormatter": "%.2f ngày"},
+        "xAxis": {"type": "category", "data": summary["Khoảng cách"].astype(str).tolist(),
+                  "axisLabel": {"interval": 0}},
+        "yAxis": SHIPPING_DAYS_AXIS,
+        "series": [{
+            "type": "bar", "barMaxWidth": 42,
+            "data": [
+                {"value": float(row["Shipping Days"]), "itemStyle": {"color": COLORS["Doanh thu"]}}
+                for _, row in summary.iterrows()
+            ],
+            "itemStyle": {"borderRadius": [5, 5, 0, 0]},
+            "label": {"show": True, "position": "top", "formatter": "{c} ngày"},
+        }],
     }
 
 

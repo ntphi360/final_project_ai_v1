@@ -35,7 +35,7 @@ def drilldown(orders: pd.DataFrame, chart_key: str) -> None:
     profits = orders.groupby("Factory")["Gross Profit"].sum().round(2)
     left, right = st.columns([2, 3])
     with left, chart_card(
-        "factory", "Cơ cấu lợi nhuận theo nhà máy", "Chọn một nhà máy để lọc bảng bên cạnh",
+        f"factory_{chart_key}", "Cơ cấu lợi nhuận theo nhà máy", "Chọn một nhà máy để lọc bảng bên cạnh",
         "Chọn lại để bỏ lọc. Nếu có lỗ, biểu đồ cột sẽ thể hiện cả giá trị âm.",
         profits.rename("Lợi nhuận gộp (USD)").rename_axis("Nhà máy").reset_index(),
     ):
@@ -67,7 +67,7 @@ def drilldown(orders: pd.DataFrame, chart_key: str) -> None:
             column_config={
                 "View": cc.ButtonColumn("Chi tiết", key="overview_view", type="tertiary", pinned=True,
                                         help="Xem chi tiết sản phẩm", width=74),
-                "Product": cc.TextColumn("Sản phẩm", pinned=True, width=99),
+                "Product": cc.TextColumn("Sản phẩm", pinned=True, width=220),
                 "Group": cc.TextColumn("Nhóm", width=87),
                 "Sales": cc.NumberColumn("Doanh thu", format="$%,.0f", width=96),
                 "Cost": cc.NumberColumn("Tổng chi phí", format="$%,.0f", width=100),
@@ -154,6 +154,12 @@ with chart_card(
 ):
     st.echarts_chart(heat, height=235, alt="Tổng số đơn vị bán từ thứ Hai đến Chủ nhật theo từng tháng đặt hàng.")
 
+# A new selection context prevents an old slice index from filtering another factory.
+if st.session_state.get("overview_reset"):
+    st.session_state["overview_revision"] = st.session_state.get("overview_revision", 0) + 1
+revision = st.session_state.get("overview_revision", 0)
+drilldown(orders, f"overview_mix_{revision}_{filters['factory']}")
+
 # EDA section: exploratory distributions and relationships.
 st.subheader("Khám phá dữ liệu EDA", anchor=False)
 st.caption("Phân phối thời gian giao hàng, so sánh phương thức vận chuyển, khu vực và quan hệ doanh thu – lợi nhuận.")
@@ -199,9 +205,3 @@ with eda_scatter, chart_card(
         charts.sales_profit_scatter(orders), height=270,
         alt="Quan hệ giữa doanh thu và lợi nhuận gộp của các dòng đơn hàng.",
     )
-
-# A new selection context prevents an old slice index from filtering another factory.
-if st.session_state.get("overview_reset"):
-    st.session_state["overview_revision"] = st.session_state.get("overview_revision", 0) + 1
-revision = st.session_state.get("overview_revision", 0)
-drilldown(orders, f"overview_mix_{revision}_{filters['factory']}")

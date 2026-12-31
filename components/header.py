@@ -65,7 +65,7 @@ def _reset_filters(key_prefix: str) -> None:
 
 
 @st.dialog("Ask AI", icon=":material/auto_awesome:", position="right")
-def _ask_ai(title: str, filters: HeaderFilters, key_prefix: str) -> None:
+def show_ask_ai(title: str, filters: HeaderFilters, key_prefix: str) -> None:
     st.subheader(title, anchor=False)
     st.caption(
         f"{filters['period']} · {filters['factory']} · {filters['region']} · "
@@ -203,5 +203,5 @@ def render_header(
                 )
 
     if ask_ai:
-        _ask_ai(title, filters, key_prefix)
+        show_ask_ai(title, filters, key_prefix)
     return filters

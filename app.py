@@ -13,6 +13,9 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+border_color = st.get_option("theme.borderColor") or "#E2E8F0"
+st.html(f"<style>.stAppHeader {{ border-bottom: 1px solid {border_color}; }}</style>")
+
 st.logo(
     APP_ROOT / "assets" / "supply_chain_logo.svg",
     size=40,
